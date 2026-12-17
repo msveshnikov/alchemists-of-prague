@@ -60,9 +60,9 @@ painterly, moody, gritty, факелы, туман, мокрая брусчат�
 Пример: `concept_art/prague_old_town_square_dusk.png` (Староместская площадь, рыцарь, лавка алхимика).
 
 ## Персонажи из Tripo AI
-Вацлав, скелет, рыцарь, алхимик, стражник, голем и их оружие — модели Tripo AI (Tripo MCP), поверх процедурного рига
+Вацлав, скелет, рыцарь, алхимик, стражник, голем, восемь горожан и их оружие/предметы — модели Tripo AI (Tripo MCP), поверх процедурного рига
 и анимаций через `blender/scripts/tripo_reskin.py` (README, «Rebuilding»; плагин: `references/07-tripo-characters.md`).
-`build_characters.py` перезаписывает их процедурными — после него снова прогнать `tripo_reskin.py` для этих шести.
+`build_characters.py` перезаписывает их процедурными — после него снова прогнать `tripo_reskin.py` для всех них (рост — в README).
 Новые анимации добавлять в процедурного персонажа (`build_characters.py`), затем reskin перенесёт их на тело Tripo.
 
 ## Google Play

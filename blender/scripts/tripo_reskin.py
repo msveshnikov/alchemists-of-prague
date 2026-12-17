@@ -20,7 +20,7 @@ import re
 import sys
 
 import bpy
-from mathutils import Matrix, Quaternion, Vector
+from mathutils import Euler, Matrix, Quaternion, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -319,12 +319,15 @@ for act in src_actions:
             if parent[b] is None or b == "hips":
                 pb.location = basis.translation
                 pb.keyframe_insert("location", frame=f, group=b)
+        if anim == "idle" and f == f0:
+            idle_pose = dict(M)          # armature-space bone matrices of the first idle frame (props)
     track = tgt.animation_data.nla_tracks.new()
     track.name = anim
     track.strips.new(anim, f0, new)
     tgt.animation_data.action = None
     made.append((anim, f1 - f0))
 print("RETARGETED", made)
+idle_pose = globals().get("idle_pose", {})
 for pb in tgt.pose.bones:
     pb.matrix_basis = Matrix.Identity(4)
 
@@ -377,12 +380,70 @@ def pca(P):
     return c, [Vector(v[:, i]) for i in order]
 
 
+def elongation(P):
+    w = np.sort(np.linalg.eigvalsh(np.cov((P - P.mean(0)).T)))[::-1]
+    return float(np.sqrt(w[0] / max(w[1], 1e-12)))
+
+
 def skew(P, axis, sel):
     t = P[sel] @ np.array(axis)
     return float(((t - t.mean()) ** 3).mean())
 
 
-def fit_prop(o, glb, bone):
+def drop_flat_cards(n, long_prop=False):
+    """Tripo sometimes adds a flat backdrop card (a few big triangles) to a thin prop: delete loose parts that
+    are flat and hold under 2% of the vertices. For a long thin prop (pole) also every wide flat sheet part."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(n.data)
+    seen, parts = set(), []
+    for v in bm.verts:
+        if v in seen:
+            continue
+        stack, part = [v], []
+        seen.add(v)
+        while stack:
+            x = stack.pop()
+            part.append(x)
+            for e in x.link_edges:
+                y = e.other_vert(x)
+                if y not in seen:
+                    seen.add(y)
+                    stack.append(y)
+        parts.append(part)
+    kill = []
+    allP = np.array([tuple(v.co) for v in bm.verts])
+    size = float(np.ptp(allP, 0).max())
+    if len(parts) > 1:
+        for part in parts:
+            if len(part) >= 0.02 * len(bm.verts) and not long_prop:
+                continue
+            P = np.array([tuple(v.co) for v in part])
+            ext = np.sort(np.ptp(P, 0)) if len(P) > 1 else np.zeros(3)
+            if long_prop and ext[1] > 0.06 * size:     # anything wider than a pole's cross-section
+                kill += part
+                continue
+            if len(P) < 3 or np.linalg.svd(P - P.mean(0), compute_uv=False)[-1] < 1e-3 * max(np.ptp(P, 0).max(), 1e-9) * np.sqrt(len(P)):
+                kill += part
+    if long_prop and len(kill) < len(bm.verts):
+        # keep only the parts on the pole's axis line
+        ks = set(kill)
+        rest = [part for part in parts if part[0] not in ks]
+        R = np.array([tuple(v.co) for part in rest for v in part])
+        c = R.mean(0)
+        a = np.linalg.svd(R - c)[2][0]
+        for part in rest:
+            m = np.array([tuple(v.co) for v in part]).mean(0) - c
+            if np.linalg.norm(m - a * (m @ a)) > 0.03 * size:
+                kill += part
+    if kill:
+        bmesh.ops.delete(bm, geom=kill, context="VERTS")
+        bm.to_mesh(n.data)
+        print(f"prop {n.name}: dropped {len(kill)} flat-card vertices")
+    bm.free()
+
+
+def fit_prop(o, glb, bone, rot=(0, 0, 0)):
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=glb)
     objs = [x for x in bpy.data.objects if x not in before]
@@ -391,6 +452,8 @@ def fit_prop(o, glb, bone):
         mw = x.matrix_world.copy()
         x.parent = None
         x.data.transform(Matrix.Rotation(-math.pi / 2, 4, "Z") @ mw)   # Tripo props face +X; make the front -Y
+        # optional fix for a prop Tripo did not stand up as asked ("rot": XYZ degrees in weapons.json)
+        x.data.transform(Euler([math.radians(a) for a in rot], "XYZ").to_matrix().to_4x4())
         x.matrix_world = Matrix.Identity(4)
     for x in objs:
         if x not in meshes:
@@ -399,7 +462,17 @@ def fit_prop(o, glb, bone):
         select_only(meshes, meshes[0])
         bpy.ops.object.join()
     n = meshes[0]
+    drop_flat_cards(n, elongation(verts_np(o)) > 20)   # poles, not blades
+    Pn = verts_np(n)
+    if elongation(Pn) > 4:
+        # a long prop Tripo did not stand up (e.g. a diagonal pole): turn its long axis onto +Z
+        a = pca(Pn)[1][0]
+        a = a if a.z >= 0 else -a
+        if a.z < 0.94:
+            n.data.transform(a.rotation_difference(Vector((0, 0, 1))).to_matrix().to_4x4())
+            print(f"prop {o.name}: long axis stood up")
     Po, Pn = verts_np(o), verts_np(n)
+    print(f"prop {o.name}: elongation {elongation(Po):.2f}")
     if "shield" in o.name.lower():
         c, ax = pca(Po)
         normal = ax[2]
@@ -420,6 +493,17 @@ def fit_prop(o, glb, bone):
         k = size_o / size_n
         R = Matrix((right, -normal, up)).transposed()   # columns: new X->right, new Y->-normal, new Z->up
         M = Matrix.Translation(cen) @ R.to_4x4() @ Matrix.Diagonal((k, k, k, 1)) @ Matrix.Translation(-ncen)
+    elif elongation(Po) < 2.2:
+        # compact held item (basket, bowl, book, purse, doll): in the rest pose it is turned with the hand, so it
+        # is fitted in the first idle frame, where the character holds it upright: the new item (upright, front -Y)
+        # takes the old one's box centre and size there, then goes back to the rest pose with the hand.
+        D = idle_pose[bone] @ tgt_rest[bone].inverted() if bone in idle_pose else Matrix.Identity(4)
+        Pi = Po @ np.array(D.to_3x3()).T + np.array(D.translation)
+        lo_o, hi_o = Pi.min(0), Pi.max(0)
+        lo, hi = Pn.min(0), Pn.max(0)
+        k = float(np.mean((hi_o - lo_o) / np.maximum(hi - lo, 1e-6)))
+        M = (D.inverted() @ Matrix.Translation(Vector((lo_o + hi_o) / 2)) @ Matrix.Diagonal((k, k, k, 1))
+             @ Matrix.Translation(-Vector((lo + hi) / 2)))
     else:
         c, ax = pca(Po)
         a1 = ax[0]
@@ -475,9 +559,10 @@ def fit_prop(o, glb, bone):
 
 for i, o in enumerate(list(held)):
     if o.name in WCFG:
-        glb = os.path.join(PROJECT, "blender", "tripo", "weapons", WCFG[o.name] + ".glb")
+        cfg = WCFG[o.name] if isinstance(WCFG[o.name], dict) else {"file": WCFG[o.name]}
+        glb = os.path.join(PROJECT, "blender", "tripo", "weapons", cfg["file"] + ".glb")
         if os.path.exists(glb):
-            held[i] = fit_prop(o, glb, dominant_group(o))
+            held[i] = fit_prop(o, glb, dominant_group(o), cfg.get("rot", (0, 0, 0)))
         else:
             print("PROP missing", glb)
 
@@ -530,7 +615,7 @@ bpy.ops.wm.save_as_mainfile(filepath=os.path.join(PROJECT, "blender", "tripo", f
 
 # ---------------------------------------------------------------- 7. preview strip
 if "--preview" in argv:
-    shots = [(a, fr) for a, fr in (("idle", 0), ("walk", 6), ("run", 4), ("attack", 10), ("hit", 5), ("death", 30))
+    shots = [(a, fr) for a, fr in (("idle", 0), ("walk", 6), ("run", 4), ("attack", 10), ("work", 20), ("beg", 20), ("pray", 40), ("hit", 5), ("death", 30))
              if any(t.name == a for t in tgt.animation_data.nla_tracks)]
     scene.render.engine = "BLENDER_EEVEE" if "BLENDER_EEVEE" in [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items] else "BLENDER_EEVEE_NEXT"
     scene.render.resolution_x, scene.render.resolution_y = 420, 640

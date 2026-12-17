@@ -317,14 +317,18 @@ blender -b --factory-startup -P build_prague.py              # whole world: prag
 # Tripo AI characters (after build_characters.py, which writes the procedural ones):
 blender -b --factory-startup -P tripo_reskin.py -- vaclav vaclav_rigged.glb --height 1.80 --tex 2048 --preview
 blender -b --factory-startup -P tripo_reskin.py -- skeleton skeleton_rigged.glb --height 1.85 --preview   # also knight 1.82,
-#   alchemist 1.80, guard 1.82, golem 4.00
+#   alchemist 1.80, guard 1.82, golem 4.00; townsfolk: child_boy 1.32, child_girl 1.28, market_woman 1.66,
+#   merchant 1.80, butcher 1.78, beggar 1.72, monk 1.76, boatman 1.76
+blender -b --factory-startup -P tripo_portraits.py -- butcher guard market_woman merchant   # dialog/trade portraits
 ```
 
-The six fighters (Václav, skeleton, knight, alchemist, guard, golem) and their weapons are Tripo AI models
+The six fighters (Václav, skeleton, knight, alchemist, guard, golem), the eight townsfolk (boy, girl, market woman,
+merchant, butcher, beggar, monk, boatman) and their weapons and held items are Tripo AI models
 (Tripo MCP: `text_to_model` HD v3.5 → `rig_model` biped/mixamo → `export_model` glb, kept in `blender/tripo/`).
 `tripo_reskin.py` keeps the game contract: it folds the 66 Mixamo bones into the 20-bone rig, turns the A/T-pose into
 the game's rest pose, retargets every animation of the procedural character (`assets/characters_orig/`, Godot-ignored)
-and swaps the weapon meshes for the Tripo ones from `blender/tripo/weapons.json`, fitted to the old grip and length.
+and swaps the weapon meshes for the Tripo ones from `blender/tripo/weapons.json`, fitted to the old grip and length
+(compact items such as the basket, bowl or book take the old item's box, orientation and size).
 Node, bone and animation names stay the same, so the game code does not change.
 
 Order matters: textures → architecture/props → characters → districts → the whole world (`build_prague.py` reads
