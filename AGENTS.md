@@ -4,6 +4,9 @@
 Каждую законченную задачу доводить до конца без отдельного вопроса: закоммитить всё, собрать три билда
 (Windows, Web, Android; команды в README) и выложить Web + APK на https://maxims.top/prague/
 (`scp build/web/* build/android/AlchemistsOfPrague.apk ubuntu@severance.lol:/var/www/maxims/prague/`), затем открыть страницу и проверить.
+Затем `git push origin main` и, если изменение заметно игроку, релиз на GitHub: поднять `version/name` и `version/code`
+в обоих Android-пресетах (`export_presets.cfg`), пересобрать, `gh release create vX.Y <exe> <apk> --title "Alchemists of Prague X.Y — …"`
+с короткими английскими заметками в стиле прошлых релизов (`gh release view v1.3`).
 
 ## Скилл пайплайна
 Общий для всех игр пайплайн — плагин `game-pipeline` в отдельном репозитории
