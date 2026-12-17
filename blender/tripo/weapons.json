@@ -1,0 +1,9 @@
+{
+  "_doc": "Tripo weapon props per character: WEAPON_*/HELD_* node -> blender/tripo/weapons/<file>.glb. Fitted onto the old prop by tripo_reskin.py.",
+  "vaclav": {"WEAPON_sword": "w_sword", "WEAPON_longsword": "w_longsword", "WEAPON_axe": "w_axe",
+             "WEAPON_greatsword": "w_greatsword", "WEAPON_vysehrad": "w_vysehrad", "WEAPON_shield": "w_shield"},
+  "knight": {"WEAPON_sword": "w_sword", "WEAPON_shield": "w_shield"},
+  "skeleton": {"WEAPON_sword": "w_rustysword", "WEAPON_shield": "w_rustyshield"},
+  "guard": {"WEAPON_halberd": "w_halberd"},
+  "alchemist": {"WEAPON_staff": "w_staff"}
+}

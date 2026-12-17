@@ -8,3 +8,5 @@
 *.blend binary
 *.bin binary
 *.exe binary
+*.glb binary
+*.jpg binary

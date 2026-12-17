@@ -20,3 +20,6 @@ renders/world/*.bin
 renders/world/*.npy
 renders/world/reach*.json
 renders/world/seal_preview.json
+
+# Tripo reskin working files (re-made by blender/scripts/tripo_reskin.py; the source GLBs in blender/tripo/ are kept)
+blender/tripo/*_reskin.blend

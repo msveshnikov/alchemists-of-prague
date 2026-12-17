@@ -2,6 +2,15 @@
 
 Модели: `assets/characters/<имя>.gltf` (+`.bin`, текстуры в `assets/textures/`). Исходник: `blender/characters.blend`, скрипт: `blender/scripts/build_characters.py`. Превью: `renders/previews/char_<имя>.png` и `char_<имя>_anim.png`.
 
+## Tripo AI (2026-12-17)
+
+Вацлав, скелет, рыцарь, алхимик, стражник и голем — модели Tripo AI (через Tripo MCP: `text_to_model` HD v3.5 в A-позе
+без оружия → `rig_model` biped/mixamo → glb в `blender/tripo/`), оружие тоже из Tripo (`blender/tripo/weapons/`,
+таблица `blender/tripo/weapons.json`). `blender/scripts/tripo_reskin.py` сводит риг Mixamo к нашим 20 костям,
+переносит все анимации процедурного персонажа (копия в `assets/characters_orig/`) и подгоняет оружие под старый хват.
+Имена узлов, костей и анимаций прежние. Тела: Вацлав 19.5k треугольников + текстуры 2K, остальные 12–14k и 1K;
+оружие ~2–3k и 512 px. Превью: `renders/previews/char_<имя>_tripo.png`.
+
 ## Общее
 
 - Персонаж смотрит в Blender −Y = **Godot +Z**. Pivot — между стоп, на земле.

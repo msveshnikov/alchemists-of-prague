@@ -314,7 +314,18 @@ blender -b --factory-startup -P build_world_ext.py -- --level charles_bridge   #
 blender -b --factory-startup -P build_world_ext.py -- --level mala_strana
 blender -b --factory-startup -P build_world_ext.py -- --level vysehrad
 blender -b --factory-startup -P build_prague.py              # whole world: prague_layout.json + prague_population.json + map
+# Tripo AI characters (after build_characters.py, which writes the procedural ones):
+blender -b --factory-startup -P tripo_reskin.py -- vaclav vaclav_rigged.glb --height 1.80 --tex 2048 --preview
+blender -b --factory-startup -P tripo_reskin.py -- skeleton skeleton_rigged.glb --height 1.85 --preview   # also knight 1.82,
+#   alchemist 1.80, guard 1.82, golem 4.00
 ```
+
+The six fighters (Václav, skeleton, knight, alchemist, guard, golem) and their weapons are Tripo AI models
+(Tripo MCP: `text_to_model` HD v3.5 → `rig_model` biped/mixamo → `export_model` glb, kept in `blender/tripo/`).
+`tripo_reskin.py` keeps the game contract: it folds the 66 Mixamo bones into the 20-bone rig, turns the A/T-pose into
+the game's rest pose, retargets every animation of the procedural character (`assets/characters_orig/`, Godot-ignored)
+and swaps the weapon meshes for the Tripo ones from `blender/tripo/weapons.json`, fitted to the old grip and length.
+Node, bone and animation names stay the same, so the game code does not change.
 
 Order matters: textures → architecture/props → characters → districts → the whole world (`build_prague.py` reads
 `architecture.blend`, `props.blend`, `locations.blend`, `characters.blend` and the district builders).
