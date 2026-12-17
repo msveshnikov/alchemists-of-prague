@@ -59,6 +59,12 @@ painterly, moody, gritty, факелы, туман, мокрая брусчат�
 для сцен, `full-body character sheet, front/side/back, neutral background` для персонажей; всегда `no text`.
 Пример: `concept_art/prague_old_town_square_dusk.png` (Староместская площадь, рыцарь, лавка алхимика).
 
+## Персонажи из Tripo AI
+Вацлав, скелет, рыцарь, алхимик, стражник, голем и их оружие — модели Tripo AI (Tripo MCP), поверх процедурного рига
+и анимаций через `blender/scripts/tripo_reskin.py` (README, «Rebuilding»; плагин: `references/07-tripo-characters.md`).
+`build_characters.py` перезаписывает их процедурными — после него снова прогнать `tripo_reskin.py` для этих шести.
+Новые анимации добавлять в процедурного персонажа (`build_characters.py`), затем reskin перенесёт их на тело Tripo.
+
 ## Google Play
 Приложение «Alchemists of Prague», пакет `com.maxsoft.alchemistsofprague`, Play Console app id 4972752803204865798
 (dev 5957945224586801272), создано 2026-11-23. Первый выпуск 5 (1.3.1) на 178 стран + страница en-US/ru-RU (8+8 скриншотов,
